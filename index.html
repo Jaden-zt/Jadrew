@@ -119,6 +119,7 @@ font-size:14px;
 }}
 </script>
 </head>
+    
 <body>
 
 <div id="atmosphere"></div>
@@ -2011,4 +2012,34 @@ composer.setSize(width,height);
 </script>
 
 </body>
+<audio id="bgMusic" autoplay loop preload="auto" playsinline>
+    <source src="./music.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+(function () {
+    const music = document.getElementById('bgMusic');
+
+    music.volume = 0.6;
+    music.loop = true;
+
+    // 尝试打开网页时自动播放
+    function playMusic() {
+        if (music.paused) {
+            music.play().catch(() => {});
+        }
+    }
+
+    // 页面加载后尝试播放
+    window.addEventListener('load', playMusic);
+
+    // 浏览器阻止自动播放时，首次用户交互触发播放
+    ['touchstart', 'click', 'keydown'].forEach(event => {
+        document.addEventListener(event, playMusic, {
+            once: true,
+            passive: true
+        });
+    });
+})();
+</script>
 </html>
