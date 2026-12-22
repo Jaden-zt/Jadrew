@@ -49,6 +49,67 @@ pointer-events:none;z-index:3;white-space:nowrap;
 #title{font-size:37px;letter-spacing:0}
 #subtitle{font-size:13px;letter-spacing:1px}
 }
+
+/* 背景音乐按钮 */
+#musicButton{
+position:fixed;
+right:25px;
+bottom:25px;
+z-index:9999;
+display:flex;
+align-items:center;
+justify-content:center;
+gap:9px;
+padding:12px 21px;
+border:1px solid rgba(255,220,165,.55);
+border-radius:40px;
+background:rgba(10,23,43,.78);
+backdrop-filter:blur(14px);
+-webkit-backdrop-filter:blur(14px);
+color:#f6dfb2;
+font-family:'Cormorant Garamond',Georgia,serif;
+font-size:16px;
+letter-spacing:1.5px;
+cursor:pointer;
+box-shadow:
+0 0 15px rgba(255,205,130,.12),
+inset 0 0 12px rgba(255,220,170,.04);
+transition:all .35s ease;
+-webkit-tap-highlight-color:transparent;
+}
+#musicButton:hover{
+background:rgba(28,43,66,.9);
+border-color:rgba(255,225,175,.85);
+box-shadow:
+0 0 24px rgba(255,205,130,.3),
+inset 0 0 15px rgba(255,220,170,.08);
+transform:translateY(-2px);
+}
+#musicButton.playing{
+border-color:rgba(255,222,160,.85);
+box-shadow:
+0 0 22px rgba(255,205,130,.25),
+0 0 45px rgba(255,190,100,.08);
+}
+#musicButton .music-icon{
+font-size:19px;
+line-height:1;
+}
+#musicButton.playing .music-icon{
+animation:musicPulse 1.8s ease-in-out infinite;
+}
+@keyframes musicPulse{
+0%,100%{transform:scale(1);opacity:.8}
+50%{transform:scale(1.18);opacity:1}
+}
+@media(max-width:600px){
+#musicButton{
+right:15px;
+bottom:18px;
+padding:10px 16px;
+font-size:14px;
+}
+}
 </style>
 
 <script type="importmap">
@@ -531,8 +592,6 @@ const flowData=[];
 
 for(let i=0;i<flowCount;i++){
 const t=Math.random();
-
-/* 修改：使用预计算路径 */
 writeSpiralPoint(t,flowPositions,i*3);
 
 flowData.push({
@@ -568,8 +627,6 @@ const fineFlowData=[];
 
 for(let i=0;i<fineFlowCount;i++){
 const t=Math.random();
-
-/* 修改：使用预计算路径 */
 writeSpiralPoint(t,fineFlowPositions,i*3);
 
 fineFlowData.push({
@@ -1653,8 +1710,6 @@ const item=flowData[i];
 item.t+=item.speed*delta;
 
 if(item.t>1)item.t-=1;
-
-/* 修改：查找表插值，替代每帧 getPointAt() */
 writeSpiralPoint(item.t,flowArray,i*3);
 }
 
@@ -1670,8 +1725,6 @@ const item=fineFlowData[i];
 item.t+=item.speed*delta;
 
 if(item.t>1)item.t-=1;
-
-/* 修改：查找表插值，替代每帧 getPointAt() */
 writeSpiralPoint(item.t,fineArray,i*3);
 }
 
@@ -1846,5 +1899,116 @@ composer.setSize(width,height);
 });
 
 </script>
+
+<!-- 24. 圣诞背景音乐播放器 -->
+
+<audio id="bgMusic" loop preload="auto">
+    <source src="./christmas.mp3" type="audio/mpeg">
+</audio>
+
+<button id="musicButton" type="button" aria-label="开启或关闭背景音乐">
+    <span class="music-icon">♫</span>
+    <span id="musicText">开启音乐</span>
+</button>
+
+<script>
+(() => {
+    const music = document.getElementById('bgMusic');
+    const button = document.getElementById('musicButton');
+    const musicText = document.getElementById('musicText');
+
+    let isPlaying = false;
+    let fadeTimer = null;
+    let targetPlaying = false;
+
+    const targetVolume = 0.35;
+
+    music.volume = 0;
+
+    function clearFade() {
+        if (fadeTimer !== null) {
+            clearInterval(fadeTimer);
+            fadeTimer = null;
+        }
+    }
+
+    function fadeTo(target, callback) {
+        clearFade();
+
+        const step = 0.025;
+        const interval = 80;
+
+        fadeTimer = setInterval(() => {
+            if (targetPlaying && target === 0) {
+                clearFade();
+                return;
+            }
+
+            if (!targetPlaying && target > 0) {
+                clearFade();
+                return;
+            }
+
+            if (music.volume < target) {
+                music.volume = Math.min(target, music.volume + step);
+            } else if (music.volume > target) {
+                music.volume = Math.max(target, music.volume - step);
+            }
+
+            if (Math.abs(music.volume - target) < 0.001) {
+                music.volume = target;
+                clearFade();
+                if (callback) callback();
+            }
+        }, interval);
+    }
+
+    button.addEventListener('click', async () => {
+        if (!isPlaying) {
+            targetPlaying = true;
+
+            try {
+                await music.play();
+
+                isPlaying = true;
+                button.classList.add('playing');
+                musicText.textContent = '关闭音乐';
+
+                fadeTo(targetVolume);
+
+            } catch (error) {
+                targetPlaying = false;
+                musicText.textContent = '播放失败';
+
+                alert('音乐加载失败，请检查 christmas.mp3 是否已经上传到仓库根目录。');
+
+                console.error('音乐播放失败：', error);
+            }
+
+        } else {
+            targetPlaying = false;
+            isPlaying = false;
+
+            button.classList.remove('playing');
+            musicText.textContent = '开启音乐';
+
+            fadeTo(0, () => {
+                music.pause();
+                music.currentTime = 0;
+            });
+        }
+    });
+
+    music.addEventListener('ended', () => {
+        isPlaying = false;
+        targetPlaying = false;
+        clearFade();
+        music.volume = 0;
+        button.classList.remove('playing');
+        musicText.textContent = '开启音乐';
+    });
+})();
+</script>
+
 </body>
 </html>
