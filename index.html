@@ -161,6 +161,101 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(85,48,32),skyMaterial);
 sky.renderOrder=-1000;
 scene.add(sky);
 
+/* 3.1 写给李佳幸的星空寄语：3D文字，随镜头旋转 */
+
+function createLoveMessageTexture(){
+const canvas=document.createElement("canvas");
+canvas.width=2048;
+canvas.height=1024;
+
+const ctx=canvas.getContext("2d");
+ctx.clearRect(0,0,canvas.width,canvas.height);
+ctx.textAlign="center";
+ctx.textBaseline="middle";
+
+/* 柔和金色文字光晕 */
+ctx.shadowColor="rgba(255,196,112,.8)";
+ctx.shadowBlur=24;
+
+/* 顶部称呼 */
+ctx.font='italic 105px "Parisienne","Brush Script MT",cursive';
+ctx.fillStyle="#f8dcae";
+ctx.fillText("To My Dearest Jiaxing",1024,125);
+
+/* 中文名字 */
+ctx.shadowBlur=15;
+ctx.font='500 62px "Cormorant Garamond",Georgia,serif';
+ctx.fillStyle="rgba(255,231,190,.9)";
+ctx.fillText("李佳幸",1024,225);
+
+/* 主标题 */
+ctx.shadowColor="rgba(255,190,95,.95)";
+ctx.shadowBlur=34;
+ctx.font='italic 142px "Cormorant Garamond",Georgia,serif';
+ctx.fillStyle="#ffe3ad";
+ctx.fillText("You Are My Universe",1024,385);
+
+/* 主标题下方的细装饰线 */
+ctx.shadowBlur=8;
+ctx.strokeStyle="rgba(255,218,165,.55)";
+ctx.lineWidth=2;
+ctx.beginPath();
+ctx.moveTo(480,490);
+ctx.lineTo(1568,490);
+ctx.stroke();
+
+/* 英文寄语 */
+ctx.shadowColor="rgba(255,205,145,.55)";
+ctx.shadowBlur=12;
+ctx.font='italic 54px "Cormorant Garamond",Georgia,serif';
+ctx.fillStyle="rgba(255,239,215,.96)";
+
+const lines=[
+"Among all the stars in the endless sky,",
+"you are the one my heart will always find.",
+"May every winter be warmer with you,",
+"and every Christmas be filled with our love.",
+"In every lifetime, under every sky,",
+"I'll choose you, Jiaxing, every time."
+];
+
+lines.forEach((line,index)=>{
+ctx.fillText(line,1024,575+index*66);
+});
+
+/* 底部落款 */
+ctx.shadowColor="rgba(255,190,105,.85)";
+ctx.shadowBlur=22;
+ctx.font='italic 82px "Parisienne","Brush Script MT",cursive';
+ctx.fillStyle="#f8d49c";
+ctx.fillText("Forever Yours  ♡",1024,965);
+
+return new THREE.CanvasTexture(canvas);
+}
+
+const loveMessageTexture=createLoveMessageTexture();
+loveMessageTexture.colorSpace=THREE.SRGBColorSpace;
+
+const loveMessageMaterial=new THREE.MeshBasicMaterial({
+map:loveMessageTexture,
+transparent:true,
+side:THREE.DoubleSide,
+depthWrite:false,
+depthTest:false,
+toneMapped:false
+});
+
+const loveMessage=new THREE.Mesh(
+new THREE.PlaneGeometry(15.5,7.75),
+loveMessageMaterial
+);
+
+/* 位于树顶上方的远处星空，正面朝向初始观察位置 */
+loveMessage.position.set(0,11.5,-14);
+loveMessage.lookAt(0,11.5,0);
+loveMessage.renderOrder=1;
+scene.add(loveMessage);
+
 /* 4. 环境灯光 */
 
 scene.add(new THREE.AmbientLight(0xb6cce8,.40));
